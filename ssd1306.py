@@ -1,3 +1,9 @@
+"""
+Machina Speculatrix - https://medium.com/machina-speculatrix
+
+SSD1306 OLED library for MicroPython for OLED panels with I2C interfaces.
+"""
+
 from machine import I2C
 from micropython import const
 
@@ -113,10 +119,15 @@ FONT_5X7: list[bytes] = [
 
 
 class SSD1306:
+	"""
+	A simple class for driving 128x64 SSD1306 OLED panels with I2C interfaces.
+	"""
+
 	def __init__(self, i2c: I2C, addr: int) -> None:
 		self.i2c: I2C = i2c
 		self.addr: int = addr
 		self.buffer = bytearray(1024)
+		self._needs_update: bool = True
 		self.init_display()
 
 	def cmd(self, cmd_byte: int) -> None:
@@ -127,6 +138,10 @@ class SSD1306:
 		self.i2c.writeto(self.addr, b'\x00' + bytes([cmd_byte]))
 
 	def init_display(self) -> None:
+		"""
+		Initialise the display. This normally needs to be done just once per
+		session.
+		"""
 		cmds: list[int] = [
 			0xAE,  # Display OFF
 			0x20,
@@ -166,18 +181,23 @@ class SSD1306:
 		"""
 		for i in range(len(self.buffer)):
 			self.buffer[i] = 0
+		self._needs_update = True
 
 	def clearln(self, line: int) -> None:
 		"""
-		Clear out one line's worth of the buffer.
+		Clear out one line (page) of the buffer.
 		"""
 		if line < 0 or line >= NUM_LINES:
 			return
 		start_idx: int = line * DISP_WIDTH
 		for i in range(start_idx, start_idx + DISP_WIDTH):
 			self.buffer[i] = 0
+		self._needs_update = True
 
 	def draw_pixel(self, x: int, y: int, turn_on: bool) -> None:
+		"""
+		Set a single pixel on or off.
+		"""
 		if x < 0 or x >= DISP_WIDTH or y < 0 or y >= DISP_HEIGHT:
 			return
 
@@ -193,6 +213,12 @@ class SSD1306:
 	def printstr_scaled(
 		self, x: int, y: int, text: str, scale: int = FONT_NORMAL
 	) -> None:
+		"""
+		The primary text printing function. Most others are wrappers to this.
+		Takes X/Y coordinates for the top-left pixel of the first character,
+		the string to print and whether the text should be normal size
+		(FONT_NORMAL) or double height/width (FONT_DOUBLE).
+		"""
 		if scale < FONT_NORMAL:
 			scale = FONT_NORMAL
 		if scale > FONT_DOUBLE:
@@ -218,19 +244,40 @@ class SSD1306:
 								pixel_active,
 							)
 			x += (CHAR_WIDTH + 1) * scale
+		self._needs_update = True
+
+	@property
+	def needs_update(self) -> bool:
+		return self._needs_update
 
 	def printstr(self, x: int, y: int, text: str) -> None:
+		"""
+		Wrapper to printstr_scaled(). Prints a normal-size string at the
+		given X/Y coordinates.
+		"""
 		self.printstr_scaled(x, y, text, FONT_NORMAL)
 
 	def printstr_double(self, x: int, y: int, text: str) -> None:
+		"""
+		Wrapper to printstr_scaled(). Prints a double-size string at the
+		given X/Y coordinates.
+		"""
 		self.printstr_scaled(x, y, text, FONT_DOUBLE)
 
 	def println(self, line: int, text: str) -> None:
+		"""
+		Wrapper to printstr_scaled(). Prints a normal-size string at on the
+		given line (0-7), starting at the left edge of the screen. Clears the
+		line first to wipe out any existing text.
+		"""
 		self.clearln(line)
 		y: int = line * LINE_HEIGHT
 		self.printstr_scaled(0, y, text, FONT_NORMAL)
 
 	def show(self) -> None:
+		"""
+		Updates the screen to display any changes made to the buffer.
+		"""
 		self.cmd(0x21)  # Set column address range
 		self.cmd(0)
 		self.cmd(127)
@@ -245,3 +292,4 @@ class SSD1306:
 		payload[0] = 0x40
 		payload[1:] = self.buffer
 		self.i2c.writeto(self.addr, payload)
+		self._needs_update = False
