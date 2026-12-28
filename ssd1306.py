@@ -194,7 +194,7 @@ class SSD1306:
 			self.buffer[i] = 0
 		self._needs_update = True
 
-	def draw_pixel(self, x: int, y: int, turn_on: bool) -> None:
+	def set_pixel(self, x: int, y: int, turn_on: bool) -> None:
 		"""
 		Set a single pixel on or off.
 		"""
@@ -238,7 +238,7 @@ class SSD1306:
 					pixel_active: bool = (line_val & (1 << bit)) != 0
 					for sx in range(scale):
 						for sy in range(scale):
-							self.draw_pixel(
+							self.set_pixel(
 								x + (col * scale) + sx,
 								y + (bit * scale) + sy,
 								pixel_active,

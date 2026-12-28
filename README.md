@@ -21,7 +21,7 @@ Key methods are:
 - `clear()`: Clears the pixel buffer although it doesn't actually clear the display until you call `show()`.
 - `show()`: Writes the pixel buffer to the display thereby displaying any changes you've made by calling clear or print functions.
 - `clearln(line: int)`: Zeroes out one text line (ie, page) of the pixel buffer.
-- `draw_pixel(x: int, y: int, turn_on: bool)`: Turns a single pixel on or off.
+- `set_pixel(x: int, y: int, turn_on: bool)`: Turns a single pixel on or off.
 - `printstr_scaled(x: int, y: int, text: str, scale: int)`: This is the function that does all the work when printing text. It prints the supplied string at the X/Y coordinates given, with an option to use normal or double-size text (defaulting to the former).
 
 The following methods are wrappers to `printstr_scaled()`:
